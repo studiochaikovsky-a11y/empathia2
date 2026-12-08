@@ -63,6 +63,7 @@ export async function onRequestPost({ request, env }) {
   }
   const diagnostics={};
   let leadReference='';
+  const englishSalesMail = site.domain === 'empathia-seychelles.com';
   // Save first so all delivery channels carry the same durable receipt number.
   let dbPromise = Promise.resolve();
   if (env.DB) {
@@ -70,12 +71,20 @@ export async function onRequestPost({ request, env }) {
     const interest = lead.interest;
     const type = interest.toLowerCase().includes('agent') || lead.page.includes('agent')
       ? 'agent' : 'client';
-    dbPromise = Promise.resolve().then(() => env.DB.prepare(
+    dbPromise = Promise.resolve().then(async () => {
+      const insert = env.DB.prepare(
       `INSERT INTO leads (source, name, phone, email, interest, message, page, type, utm_source, utm_medium, utm_campaign, attribution_json)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     ).bind(src, lead.name, lead.phone, lead.email, interest, lead.message, lead.page, type,
-        lead.utm_source, lead.utm_medium, lead.utm_campaign, JSON.stringify(attribution))
-      .run()).then((result) => { status.crm = 'ok'; const id=Number(result?.meta?.last_row_id); if(Number.isSafeInteger(id)&&id>0) leadReference=site.refPrefix+id; })
+        lead.utm_source, lead.utm_medium, lead.utm_campaign, JSON.stringify(attribution));
+      if (!englishSalesMail) return insert.run();
+      // Both records commit together. last_insert_rowid() belongs to this D1 batch.
+      const enqueue = env.DB.prepare(`INSERT INTO lead_delivery(lead_id,channel,state,code,updated_at)
+        VALUES(last_insert_rowid(),'email','pending','sales_mail_0',?)`).bind(new Date().toISOString());
+      const [saved] = await env.DB.batch([insert, enqueue]);
+      status.email = 'queued';
+      return saved;
+    }).then((result) => { status.crm = 'ok'; const id=Number(result?.meta?.last_row_id); if(Number.isSafeInteger(id)&&id>0) leadReference=site.refPrefix+id; })
       .catch(e => { console.error('CRM D1 insert failed:', e); status.crm = 'failed'; });
   }
 
@@ -122,7 +131,7 @@ export async function onRequestPost({ request, env }) {
     );
   }
 
-  if (env.WEB3FORMS_KEY) {
+  if (status.email !== 'queued' && env.WEB3FORMS_KEY) {
     tasks.push(
       fetch('https://api.web3forms.com/submit', {
         method: 'POST',
@@ -148,20 +157,20 @@ export async function onRequestPost({ request, env }) {
   }
 
 
-  if (tasks.length === 0) {
+  if (tasks.length === 0 && status.email !== 'queued') {
     await dbPromise;
     return json({ ok: false, error: 'not configured' }, 503);
   }
 
   const [results, reply] = await Promise.all([Promise.allSettled(tasks), replyPromise]);
   if (reply) diagnostics.autoreply = reply;
-  const delivered = results.some((r) => r.status === 'fulfilled' && r.value === true);
+  const delivered = status.email === 'queued' || results.some((r) => r.status === 'fulfilled' && r.value === true);
   if(leadReference&&env.DB){
     try{await env.DB.batch(Object.entries(diagnostics).map(([channel,d])=>env.DB.prepare('INSERT INTO lead_delivery(lead_id,channel,state,http_status,code,updated_at) VALUES(?,?,?,?,?,?) ON CONFLICT(lead_id,channel) DO UPDATE SET state=excluded.state,http_status=excluded.http_status,code=excluded.code,updated_at=excluded.updated_at').bind(Number(leadReference.split(':').at(-1)),channel,d.ok?'accepted':['network_uncertain','uncertain'].includes(d.code)?'uncertain':'failed',d.httpStatus,d.code,new Date().toISOString())));}
     catch{console.error('Lead delivery audit unavailable');}
   }
 
-  if (Object.values(status).some(value => value !== 'ok')) {
+  if (Object.values(status).some(value => value !== 'ok' && value !== 'queued')) {
     const warning = [
       `⚠️ ${site.label}: заявка доставлена не во все каналы`,
       `Сайт: ${site.url}`,
