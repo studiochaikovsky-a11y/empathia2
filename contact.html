@@ -47,6 +47,7 @@
 <link rel="stylesheet" href="style-final-20260724.css">
 <script src="mobile-nav-final-20260724.js?v=20261005-links" defer></script>
 <style>
+  html{scroll-behavior:auto}
   body{padding-top:112px}
   .map-wrap { position:relative; height:440px; overflow:hidden; background:var(--charcoal); }
   .map-wrap iframe { width:100%; height:100%; border:0; filter:grayscale(30%) brightness(.85); }
@@ -79,7 +80,7 @@
 <link rel="alternate" hreflang="ru" href="https://empathiavillage.ru/contact.html">
 <link rel="alternate" hreflang="en" href="https://empathia-seychelles.com/contact">
 <link rel="stylesheet" href="site-header-20261005.css">
-<script src="site-header-20261005.js" defer></script>
+<script src="site-header-20261005.js?v=20261208-contact" defer></script>
 <link rel="stylesheet" href="site-refinement-20260907.css?v=20261005">
 <link rel="stylesheet" href="site-mobile-20261005.css">
 <link rel="stylesheet" href="site-fonts-20261005.css">
@@ -136,7 +137,7 @@
           <div class="ch-card">
             <div class="ch-label">Seychelles Office</div>
             <a href="tel:+2482715102" class="ch-value">+248 271 51 02</a>
-            <div class="ch-sub">Mon–Fri 08:00–17:00 SCT</div>
+            <div class="ch-sub">Mon–Fri 08:00–17:00 SCT · <a href="https://wa.me/2482715102" target="_blank" rel="noopener">Message us on WhatsApp</a></div>
           </div>
           <div class="ch-card">
             <div class="ch-label">Email</div>
@@ -163,9 +164,9 @@
       </div>
 
       <!-- Right: form -->
-      <div>
+      <form id="contact-enquiry" action="/api/lead" method="post" aria-labelledby="enquiry-heading">
         <div class="ew">Send an Enquiry</div>
-        <h3 class="h3" style="margin-bottom:32px">Request Full Presentation</h3>
+        <h3 class="h3" id="enquiry-heading" style="margin-bottom:32px">Request Full Presentation</h3>
 
         <div class="form-grid">
           <div class="field-wrap"><label class="field-label" for="fn">Name</label><input type="text" class="field" id="fn" name="name" autocomplete="name" maxlength="120"></div>
@@ -173,21 +174,15 @@
           <div class="field-wrap"><label class="field-label" for="fv">Villa of interest (optional)</label><select class="field" id="fv" name="villa"><option value="">Not decided yet</option><option value="Villa Jane">Villa Jane</option><option value="Villa Anna">Villa Anna</option><option value="Villa Georgette">Villa Georgette</option><option value="Villa Florance">Villa Florance</option></select></div>
           <div class="field-wrap">
             <label class="field-label" for="fp">Phone / WhatsApp *</label>
-            <input type="tel" class="field" id="fp" autocomplete="tel" inputmode="tel" required>
+            <input type="tel" class="field" id="fp" name="phone" autocomplete="tel" inputmode="tel" required>
           </div>
         </div>
         <div style="margin-top:3px">
-          <button class="btn-solid" onclick="submitForm()" style="width:100%;justify-content:center;padding:18px">Send Price List</button>
+          <button class="btn-solid" id="contact-submit" type="submit" style="width:100%;justify-content:center;padding:18px">Send Price List</button>
           <div id="contact-status" class="form-status" aria-live="polite" hidden></div>
         </div>
-        <div style="margin-top:12px">
-          <a href="https://wa.me/2482715102" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;gap:10px;font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.5);text-decoration:none;padding:14px;border:1px solid rgba(255,255,255,.1);transition:all .25s" onmouseover="this.style.borderColor='#25d366';this.style.color='#25d366'" onmouseout="this.style.borderColor='rgba(255,255,255,.1)';this.style.color='rgba(255,255,255,.5)'">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413z"/></svg>
-            Contact via WhatsApp
-          </a>
-        </div>
         <div style="font-size:11px;color:rgba(255,255,255,.4);margin-top:14px;text-align:center;line-height:1.6">By submitting, you agree to be contacted about Empathia Village and acknowledge our <a href="/privacy" style="color:var(--gold);text-decoration:underline">Privacy Notice</a>.</div>
-      </div>
+      </form>
 
     </div>
   </div>
@@ -260,7 +255,11 @@ function setFormStatus(id,type,text){
   el.textContent=text||'';
   el.hidden=!text;
 }
-async function submitForm(){
+const enquiryForm = document.getElementById('contact-enquiry');
+enquiryForm.addEventListener('submit', async function sendEnquiry(event) {
+  event.preventDefault();
+  const btn = document.getElementById('contact-submit');
+  if (btn.disabled) return;
   const p=document.getElementById('fp').value.trim();
   if(!p){setFormStatus('contact-status','error','Please enter your phone or WhatsApp number.');document.getElementById('fp').focus();return;}
   if(p.replace(/\D/g,'').length<7){setFormStatus('contact-status','error','Please enter a valid phone number.');document.getElementById('fp').focus();return;}
@@ -268,24 +267,22 @@ async function submitForm(){
   if(email.value.trim()&&!email.validity.valid){setFormStatus('contact-status','error','Please enter a valid email address or leave this field empty.');email.focus();return;}
   const interest=document.getElementById('fv').value||'General contact enquiry';
   setFormStatus('contact-status','','');
-  const btn=document.querySelector('button[onclick="submitForm()"]');
-  if(btn&&btn.disabled)return;
-  if(btn){btn.disabled=true;btn.textContent='Sending...';}
+  btn.disabled = true;
+  btn.textContent = 'Sending...';
   let ok=false,leadReference=null;
   try{
     const r=await fetch('/api/lead',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({name:document.getElementById('fn').value.trim(),email:email.value.trim(),phone:p,interest:interest,page:'Contact'},_utm()))});
     const result=await r.json();ok=r.ok&&result.ok===true;leadReference=result.lead_reference;
   }catch(err){}
-  if(btn){btn.disabled=false;btn.textContent='Send Price List';}
+  btn.disabled = false;
+  btn.textContent = 'Send Price List';
   if(ok){
     setFormStatus('contact-status','success','Thank you. Our advisor will contact you shortly and send the current price list and available plots.');
-    ['fn','fe','fp','fv'].forEach(id=>{document.getElementById(id).value='';});
+    enquiryForm.reset();
     if(window.evTrackLeadSuccess)window.evTrackLeadSuccess({lead_reference:leadReference});
   }else{
     setFormStatus('contact-status','error','Sorry, the form could not be sent right now. Please contact us directly: WhatsApp +248 271 51 02 or info@empathia-seychelles.com.');
   }
-}
-window.addEventListener('scroll',()=>{
 });
 </script>
 <!-- Cloudflare Web Analytics --><!-- End Cloudflare Web Analytics -->

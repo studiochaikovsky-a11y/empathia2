@@ -60,7 +60,7 @@
 
   // Preserve the existing quick-contact action on pages where the old mobile
   // script created it. The legacy script still supplies its marketing helpers.
-  if (!document.querySelector('.upgrade-mobile-cta, .mobile-sticky-cta')) {
+  if (!document.querySelector('#contact-enquiry, .upgrade-mobile-cta, .mobile-sticky-cta')) {
     var cta = document.createElement('div');
     cta.className = 'mobile-sticky-cta';
     cta.setAttribute('aria-label', header.dataset.contactLabel);
