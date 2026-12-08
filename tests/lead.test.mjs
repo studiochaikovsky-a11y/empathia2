@@ -90,15 +90,14 @@ async function submit({ telegramOk = true, emailOk = true, crmOk = true, source 
 test('complete delivery succeeds without a warning', async () => {
   const { response, result, calls } = await submit();
   assert.equal(response.status, 200);
-  assert.deepEqual(result.status, { telegram: 'ok', email: 'ok', crm: 'ok' });
+  assert.deepEqual(result.status, { telegram: 'ok', email: 'queued', crm: 'ok' });
   assert.equal(result.ok, true);
-  assert.equal(calls.length, 2);
+  assert.equal(calls.length, 1);
   assert.match(calls[0].body.text, /UACC-REF: site:empathia-ru:123/);
-  assert.match(calls[1].body.message, /UACC-REF: site:empathia-ru:123/);
 });
 
 test('email failure warns through Telegram', async () => {
-  const { result, calls } = await submit({ emailOk: false });
+  const { result, calls } = await submit({ crmOk: false, emailOk: false });
   assert.equal(result.ok, true);
   assert.equal(result.status.email, 'failed');
   assert.equal(calls.length, 3);
@@ -107,7 +106,7 @@ test('email failure warns through Telegram', async () => {
 });
 
 test('Telegram failure warns through email', async () => {
-  const { result, calls } = await submit({ telegramOk: false });
+  const { result, calls } = await submit({ crmOk: false, telegramOk: false });
   assert.equal(result.ok, true);
   assert.equal(result.status.telegram, 'failed');
   assert.equal(calls.length, 3);
@@ -133,7 +132,7 @@ test('two failed delivery channels do not report success', async () => {
   const originalError = console.error;
   console.error = () => {};
   try {
-    const { result, calls } = await submit({ telegramOk: false, emailOk: false });
+    const { result, calls } = await submit({ crmOk: false, telegramOk: false, emailOk: false });
     assert.equal(result.ok, false);
     assert.equal(calls.length, 2);
   } finally {
@@ -141,7 +140,7 @@ test('two failed delivery channels do not report success', async () => {
   }
 });
 
-test('Russian forms carry a distinct site label, URL and receipt in both channels',async()=>{const {result,calls}=await submit({source:'empathiavillage.ru',origin:'https://empathiavillage.ru'});assert.equal(result.ok,true);assert.match(calls[0].body.text,/Эмпатия — русский сайт/);assert.match(calls[0].body.text,/Сайт: https:\/\/empathiavillage\.ru\//);assert.match(calls[0].body.text,/site:empathia-ru:123/);assert.match(calls[1].body.subject,/русский сайт/);assert.match(calls[1].body.message,/site:empathia-ru:123/);});
+test('Russian forms carry a distinct site label, URL and receipt in both channels',async()=>{const {result,calls}=await submit({source:'empathiavillage.ru',origin:'https://empathiavillage.ru'});assert.equal(result.ok,true);assert.match(calls[0].body.text,/Эмпатия — русский сайт/);assert.match(calls[0].body.text,/Сайт: https:\/\/empathiavillage\.ru\//);assert.match(calls[0].body.text,/site:empathia-ru:123/);assert.equal(calls.length,1);assert.equal(result.status.email,'queued');});
 test('English origin controls classification even if payload claims Russian',async()=>{const {calls,result}=await submit({source:'empathiavillage.ru',origin:'https://empathia-seychelles.com'});assert.match(calls[0].body.text,/Эмпатия — английский сайт/);assert.match(calls[0].body.text,/site:empathia-en:123/);assert.equal(calls.length,1);assert.equal(result.status.email,'queued');});
 
 test('durable receipt and sanitized attribution are saved with the enquiry',async()=>{const {result,savedAttribution,calls}=await submit({origin:'https://empathia-seychelles.com',attribution:{gclid:'valid_click_123',utm_source:'google',utm_medium:'cpc',utm_campaign:'Villas',contactEmail:'must-not-pass',landing_page:'/contact'}});assert.equal(result.lead_reference,'site:empathia-en:123');assert.equal(savedAttribution.gclid,'valid_click_123');assert.equal(savedAttribution.contactEmail,undefined);assert.match(calls[0].body.text,/Google Ads/);assert(!calls[0].body.text.includes('valid_click_123'),'raw click IDs stay in private metadata');});

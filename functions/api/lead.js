@@ -1,5 +1,5 @@
 // Cloudflare Pages Function: receives form submissions from the site
-// and forwards them to Telegram and email (Web3Forms).
+// and queues a sales email alongside the saved enquiry before notifying Telegram.
 // Secrets are configured in Cloudflare Pages → Settings → Environment variables:
 //   TELEGRAM_BOT_TOKEN  — token from @BotFather
 //   TELEGRAM_CHAT_ID    — chat id that should receive the lead
@@ -63,7 +63,6 @@ export async function onRequestPost({ request, env }) {
   }
   const diagnostics={};
   let leadReference='';
-  const englishSalesMail = site.domain === 'empathia-seychelles.com';
   // Save first so all delivery channels carry the same durable receipt number.
   let dbPromise = Promise.resolve();
   if (env.DB) {
@@ -77,7 +76,6 @@ export async function onRequestPost({ request, env }) {
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     ).bind(src, lead.name, lead.phone, lead.email, interest, lead.message, lead.page, type,
         lead.utm_source, lead.utm_medium, lead.utm_campaign, JSON.stringify(attribution));
-      if (!englishSalesMail) return insert.run();
       // Both records commit together. last_insert_rowid() belongs to this D1 batch.
       const enqueue = env.DB.prepare(`INSERT INTO lead_delivery(lead_id,channel,state,code,updated_at)
         VALUES(last_insert_rowid(),'email','pending','sales_mail_0',?)`).bind(new Date().toISOString());

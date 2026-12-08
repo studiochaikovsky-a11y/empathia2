@@ -1,6 +1,7 @@
 const sales = 'sales@empathia-seychelles.com';
 const sender = 'enquiries@forms.empathia-seychelles.com';
 const english = 'empathia-seychelles.com';
+const russian = 'empathiavillage.ru';
 const retryMinutes = [2, 10, 30, 120, 360];
 const transient = new Set(['E_EMAIL_SENDING_NOT_READY','E_RATE_LIMIT_EXCEEDED','E_DAILY_LIMIT_EXCEEDED']);
 const rejected = new Set(['E_RECIPIENT_NOT_ALLOWED','E_RECIPIENT_PLAN_RESTRICTED','E_SENDER_NOT_VERIFIED',
@@ -12,10 +13,12 @@ export function notice(lead) {
   const fields = [['Имя',lead.name], ['Телефон',lead.phone], ['Email',lead.email],
     ['Интерес',lead.interest], ['Сообщение',lead.message], ['Страница',lead.page], ['Кампания',lead.utm_campaign]];
   const replyTo = String(lead.email || '');
+  const ru = lead.source === russian;
+  if (!ru && lead.source !== english) throw new Error('Unsupported sales website');
   return {
     from: {name:'Empathia Village',email:sender}, to:sales,
-    subject: 'Новая заявка №' + lead.id + ' — Empathia Village · английский сайт',
-    text: ['UACC-REF: site:empathia-en:' + lead.id,'Сайт: https://' + english + '/', '',
+    subject: 'Новая заявка №' + lead.id + ' — Empathia Village · ' + (ru ? 'русский сайт' : 'английский сайт'),
+    text: ['UACC-REF: site:empathia-' + (ru ? 'ru' : 'en') + ':' + lead.id,'Сайт: https://' + lead.source + '/', '',
       ...fields.filter(([,v])=>clean(v)).map(([key,v])=>key+': '+clean(v))].join('\n'),
     ...(/^[^\s<>,;:@]+@[^\s<>,;:@]+\.[^\s<>,;:@]+$/.test(replyTo) && replyTo.length <= 254 ? {replyTo} : {}),
   };
@@ -23,10 +26,10 @@ export function notice(lead) {
 
 export async function deliverPending(env, now = new Date()) {
   const stamp = now.toISOString();
-  const jobs = await env.DB.prepare(`SELECT l.id,l.name,l.email,l.phone,l.message,l.interest,l.page,l.utm_campaign,d.code
+  const jobs = await env.DB.prepare(`SELECT l.id,l.source,l.name,l.email,l.phone,l.message,l.interest,l.page,l.utm_campaign,d.code
     FROM lead_delivery d JOIN leads l ON l.id=d.lead_id
     WHERE d.channel='email' AND d.state='pending' AND d.code GLOB 'sales_mail_[0-5]'
-      AND d.updated_at<=? AND l.source=? ORDER BY d.updated_at,l.id LIMIT 10`).bind(stamp, english).all();
+      AND d.updated_at<=? AND l.source IN (?,?) ORDER BY d.updated_at,l.id LIMIT 10`).bind(stamp, english, russian).all();
   for (const job of jobs.results) {
     // Reserve delivery before contacting the provider. An ambiguous send must never be replayed automatically.
     const claimed = await env.DB.prepare(`UPDATE lead_delivery SET state='sending',updated_at=?
